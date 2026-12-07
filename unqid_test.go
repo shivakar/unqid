@@ -26,23 +26,6 @@ func TestInitPanics(t *testing.T) {
 		t.Errorf("should have panicked")
 	})
 
-	t.Run("machineID zero", func(t *testing.T) {
-		defer func() { _ = recover() }()
-		interfaceAddrs = func() ([]net.Addr, error) {
-			_, ipn, err := net.ParseCIDR("192.168.0.0/24")
-			return []net.Addr{ipn}, err
-		}
-		initialize()
-		t.Errorf("should have panicked")
-	})
-
-	t.Run("machineID zero from env", func(t *testing.T) {
-		defer func() { _ = recover() }()
-		t.Setenv(machineIDEnv, "0")
-		initialize()
-		t.Errorf("should have panicked")
-	})
-
 	t.Run("max time exceeded", func(t *testing.T) {
 		defer func() { _ = recover() }()
 		t.Setenv(machineIDEnv, "1")
@@ -68,6 +51,7 @@ func Test_machineIDFromEnv(t *testing.T) {
 		wantErr bool
 	}{
 		{"valid", "513", 513, false},
+		{"zero", "0", 0, false},
 		{"max", "65535", 65535, false},
 		{"too large", "65536", 0, true},
 		{"negative", "-1", 0, true},

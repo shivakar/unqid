@@ -6,7 +6,7 @@
 //	16 bits for a machine id generated from lower 16 bits of the first private network address
 //	 7 bits for a sequence number
 //
-// Set the environment variable UNQID_MACHINE_ID to a number from 1 to 65535 to use that as the machine id instead of the network address.
+// Set the environment variable UNQID_MACHINE_ID to a number from 0 to 65535 to use that as the machine id instead of the network address.
 //
 // unqid will panic during initialization if:
 //
@@ -59,9 +59,6 @@ func initialize() {
 	mid, err := machineID()
 	if err != nil {
 		panic(err)
-	}
-	if mid == 0 {
-		panic("invalid machine id: 0")
 	}
 	machID = mid << machBitsShift
 
