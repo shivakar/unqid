@@ -1,9 +1,10 @@
 // Package unqid provides a distributed unique id generator
 //
 // A unqid ID is composed of
-//     40 bits for time in ms since 2021-01-01
-//     16 bits for a machine id generated from lower 16 bits of the first private network address
-//      7 bits for a sequence number
+//
+//	40 bits for time in ms since 2021-01-01
+//	16 bits for a machine id generated from lower 16 bits of the first private network address
+//	 7 bits for a sequence number
 //
 // Set the environment variable UNQID_MACHINE_ID to a number from 1 to 65535 to use that as the machine id instead of the network address.
 //
