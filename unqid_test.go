@@ -122,6 +122,7 @@ func TestNext(t *testing.T) {
 		{"clock rollback", 100, 5, []int64{90}, id(100, 6), false},
 		{"sequence full", 100, maxSeq, []int64{100, 100, 101}, id(101, 0), false},
 		{"sequence full in rollback", 100, maxSeq, []int64{90, 101}, id(101, 0), false},
+		{"last millisecond", maxTS - 1, 0, []int64{maxTS}, id(maxTS, 0), false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -134,8 +135,12 @@ func TestNext(t *testing.T) {
 					}
 				}()
 			}
-			if got := Next(); got != tt.want {
+			got := Next()
+			if got != tt.want {
 				t.Errorf("Next() = %v, want %v", got, tt.want)
+			}
+			if got < 0 {
+				t.Errorf("Next() = %v, want a positive id", got)
 			}
 		})
 	}

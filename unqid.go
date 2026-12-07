@@ -24,7 +24,7 @@ const (
 	seqBits       = 7                        // sequence bits
 	machBits      = 16                       // machine id bits
 	machBitsShift = seqBits                  // number of bits to shift for machine ID
-	tsBits        = 41                       // timestamp bits
+	tsBits        = 40                       // timestamp bits
 	tsBitsShift   = machBits + machBitsShift // timestamp bits shift
 	maxSeq        = (1 << seqBits) - 1       // 2^seqBits - 1
 	maxTS         = (1 << tsBits) - 1        // 2^tsBits - 1
