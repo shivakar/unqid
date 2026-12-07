@@ -9,12 +9,13 @@ import (
 )
 
 func TestInitPanics(t *testing.T) {
-	origEpoch := epoch
+	origEpoch, origMachID := epoch, machID
 	defer func() {
 		interfaceAddrs = net.InterfaceAddrs
 		epoch = origEpoch
-		initialize()
+		machID = origMachID
 	}()
+	t.Setenv(machineIDEnv, "")
 
 	t.Run("machineID error", func(t *testing.T) {
 		defer func() { _ = recover() }()
@@ -35,9 +36,16 @@ func TestInitPanics(t *testing.T) {
 		t.Errorf("should have panicked")
 	})
 
+	t.Run("machineID zero from env", func(t *testing.T) {
+		defer func() { _ = recover() }()
+		t.Setenv(machineIDEnv, "0")
+		initialize()
+		t.Errorf("should have panicked")
+	})
+
 	t.Run("max time exceeded", func(t *testing.T) {
 		defer func() { _ = recover() }()
-		interfaceAddrs = net.InterfaceAddrs
+		t.Setenv(machineIDEnv, "1")
 		epoch = time.Now().Add(time.Duration(-1*(1<<tsBits)) * time.Millisecond)
 		initialize()
 		t.Errorf("should have panicked")
@@ -45,10 +53,46 @@ func TestInitPanics(t *testing.T) {
 
 }
 
+func Test_machineIDFromEnv(t *testing.T) {
+	defer func() {
+		interfaceAddrs = net.InterfaceAddrs
+	}()
+	interfaceAddrs = func() ([]net.Addr, error) {
+		return nil, errors.New("must not read the network")
+	}
+
+	tests := []struct {
+		name    string
+		value   string
+		want    int64
+		wantErr bool
+	}{
+		{"valid", "513", 513, false},
+		{"max", "65535", 65535, false},
+		{"too large", "65536", 0, true},
+		{"negative", "-1", 0, true},
+		{"not a number", "host-a", 0, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv(machineIDEnv, tt.value)
+			got, err := machineID()
+			if (err != nil) != tt.wantErr {
+				t.Errorf("machineID() error = %v, wantErr %v", err, tt.wantErr)
+				return
+			}
+			if got != tt.want {
+				t.Errorf("machineID() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
 func Test_machineID(t *testing.T) {
 	defer func() {
 		interfaceAddrs = net.InterfaceAddrs
 	}()
+	t.Setenv(machineIDEnv, "")
 
 	tests := []struct {
 		name    string

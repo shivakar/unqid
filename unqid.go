@@ -5,9 +5,13 @@
 //     16 bits for a machine id generated from lower 16 bits of the first private network address
 //      7 bits for a sequence number
 //
+// Set the environment variable UNQID_MACHINE_ID to a number from 1 to 65535 to use that as the machine id instead of the network address.
+//
 // unqid will panic during initialization if:
 //
-// - No private ip address could be found to generate machine id bits
+// - UNQID_MACHINE_ID is set but is not a valid machine id
+//
+// - UNQID_MACHINE_ID is not set and no private ip address could be found to generate machine id bits
 //
 // - If current time is past the supported max time (2055-11-04 19:53:47.775 +0000 UTC)
 package unqid
@@ -16,6 +20,8 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"os"
+	"strconv"
 	"sync/atomic"
 	"time"
 )
@@ -28,6 +34,8 @@ const (
 	tsBitsShift   = machBits + machBitsShift // timestamp bits shift
 	maxSeq        = (1 << seqBits) - 1       // 2^seqBits - 1
 	maxTS         = (1 << tsBits) - 1        // 2^tsBits - 1
+
+	machineIDEnv = "UNQID_MACHINE_ID"
 )
 
 var (
@@ -62,6 +70,14 @@ func initialize() {
 }
 
 func machineID() (int64, error) {
+	if v := os.Getenv(machineIDEnv); v != "" {
+		id, err := strconv.ParseUint(v, 10, machBits)
+		if err != nil {
+			return 0, fmt.Errorf("invalid %s: %w", machineIDEnv, err)
+		}
+		return int64(id), nil
+	}
+
 	addrs, err := interfaceAddrs()
 	if err != nil {
 		return 0, err
@@ -77,7 +93,7 @@ func machineID() (int64, error) {
 			return int64(uint16(ipBytes[2])<<8 + uint16(ipBytes[3])), nil
 		}
 	}
-	return 0, errors.New("no private ip address")
+	return 0, errors.New("no private ip address, set " + machineIDEnv)
 }
 
 // Next returns the next unique ID. It is safe for concurrent use.
